@@ -1,0 +1,80 @@
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+
+def tinh_histogram_thu_cong(image):
+    """
+    Hàm tính histogram thủ công bằng cách duyệt mảng
+    """
+    # Khởi tạo mảng chứa tần suất cho 256 mức xám (từ 0 đến 255)
+    histogram = [0] * 256
+    
+    # Lấy kích thước ảnh
+    height, width = image.shape
+    
+    # Duyệt qua từng pixel trong ảnh
+    for i in range(height):
+        for j in range(width):
+            # Lấy giá trị pixel tại vị trí (i, j)
+            pixel_val = image[i, j]
+            # Tăng số đếm cho giá trị pixel đó
+            histogram[pixel_val] += 1
+            
+    return histogram
+
+# --- CHƯƠNG TRÌNH CHÍNH ---
+
+ten_file = 'vf7.jpg'
+
+# 1. Kiểm tra file có tồn tại không
+if not os.path.exists(ten_file):
+    print(f"Lỗi: Không tìm thấy file '{ten_file}'.")
+    print("Vui lòng để file ảnh cùng thư mục với file code này.")
+else:
+    # 2. Đọc ảnh ở chế độ ảnh xám (Grayscale)
+    img = cv2.imread(ten_file, cv2.IMREAD_GRAYSCALE)
+    
+    if img is None:
+        print("Lỗi: Không đọc được nội dung ảnh. Vui lòng kiểm tra lại file.")
+    else:
+        print(f"Đã đọc file '{ten_file}' thành công. Kích thước: {img.shape}")
+
+        # --- CÁCH 1: Tính thủ công ---
+        print("Đang tính histogram thủ công (có thể mất vài giây)...")
+        hist_manual = tinh_histogram_thu_cong(img)
+
+        # --- CÁCH 2: Dùng OpenCV ---
+        print("Đang tính histogram bằng OpenCV...")
+        # [img]: ảnh nguồn
+        # [0]: kênh màu (0 cho grayscale)
+        # None: không dùng mặt nạ (mask)
+        # [256]: số lượng bin
+        # [0, 256]: dải giá trị
+        hist_opencv = cv2.calcHist([img], [0], None, [256], [0, 256])
+
+        # --- Hiển thị kết quả ---
+        plt.figure(figsize=(14, 5))
+
+        # 1. Hiển thị ảnh gốc (để đối chiếu)
+        plt.subplot(1, 3, 1)
+        plt.imshow(img, cmap='gray')
+        plt.title(f'Ảnh gốc: {ten_file}')
+        plt.axis('off')
+
+        # 2. Biểu đồ tính thủ công (dạng cột - bar chart)
+        plt.subplot(1, 3, 2)
+        plt.bar(range(256), hist_manual, color='blue', alpha=0.6)
+        plt.title('Histogram (Code tự viết)')
+        plt.xlabel('Mức xám')
+        plt.ylabel('Số lượng pixel')
+
+        # 3. Biểu đồ OpenCV (dạng đường - line plot)
+        plt.subplot(1, 3, 3)
+        plt.plot(hist_opencv, color='red')
+        plt.title('Histogram (OpenCV calcHist)')
+        plt.xlabel('Mức xám')
+        plt.ylabel('Số lượng pixel')
+
+        plt.tight_layout()
+        plt.show()
